@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UstaBul - Usta ve Müşteri Buluşma Noktası</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        .form-section {
+            background: white;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .form-input {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+            background: #fafafa;
+        }
+        .form-input:focus {
+            outline: none;
+            border-color: #f97316;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+        }
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: white;
+            padding: 16px 32px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(249, 115, 22, 0.4);
+        }
+        .btn-secondary {
+            background: transparent;
+            color: #6366f1;
+            padding: 12px 24px;
+            border: 2px solid #6366f1;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-secondary:hover {
+            background: #6366f1;
+            color: white;
+            transform: translateY(-2px);
+        }
+        .tab-button {
+            padding: 12px 24px;
+            border: none;
+            background: transparent;
+            color: #6b7280;
+            font-weight: 600;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab-button.active {
+            color: #f97316;
+            border-bottom-color: #f97316;
+        }
+        .success-message, .error-message {
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            display: none;
+        }
+        .success-message {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        
+        /* Animations */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .animate-slide-in {
+            animation: slideInUp 0.6s ease-out;
+        }
+        
+        .animate-slide-in-delay {
+            animation: slideInUp 0.6s ease-out 0.3s both;
+        }
+        
+        .animate-slide-left {
+            animation: slideInLeft 0.6s ease-out;
+        }
+        
+        .floating-text {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .feature-card {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            animation: slideInUp 0.6s ease-out;
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+        }
+        
+        .feature-card:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .feature-card:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        .stat-item {
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .stat-item:nth-child(2) { animation-delay: 0.5s; }
+        .stat-item:nth-child(3) { animation-delay: 1s; }
+        .stat-item:nth-child(4) { animation-delay: 1.5s; }
+        
+        .counter {
+            transition: all 0.3s ease;
+        }
+        
+        .page-section {
+            display: none;
+            animation: slideInUp 0.6s ease-out;
+        }
+        
+        .page-section.active {
+            display: block;
+        }
+        
+        .navbar {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .nav-link {
+            color: #374151;
+            font-weight: 600;
+            padding: 12px 20px;
+            border-radius: 8px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: white;
+            transform: translateY(-2px);
+        }
+        
+        .mobile-menu {
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .desktop-menu { display: none; }
+            .mobile-menu { display: block; }
+            .mobile-menu-items {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                background: white;
+                box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+                border-radius: 0 0 16px 16px;
+                padding: 20px;
+            }
+            .mobile-menu-items.show {
+                display: block;
+                animation: slideInUp 0.3s ease-out;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="navbar fixed top-0 left-0 right-0 z-50 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="text-3xl">🔧</div>
+                <h1 class="text-2xl font-bold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent">UstaBul</h1>
+            </div>
+            
+            <!-- Desktop Menu -->
+            <div class="desktop-menu flex items-center space-x-4">
+                <div class="nav-link active" onclick="showPage('home')">Ana Sayfa</div>
+                <div class="nav-link" onclick="showPage('services')">Hizmetler</div>
+                <div class="nav-link" onclick="showPage('about')">Hakkımızda</div>
+                <div class="nav-link" onclick="showPage('contact')">İletişim</div>
+                <div id="loginBtn" class="nav-link bg-gradient-to-r from-orange-500 to-red-500 text-white" onclick="showPage('login')">Giriş Yap</div>
+                <div id="logoutBtn" class="nav-link bg-red-500 text-white" onclick="logout()" style="display: none;">Çıkış Yap</div>
+            </div>
+            
+            <!-- Mobile Menu Button -->
+            <div class="mobile-menu relative">
+                <button onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-white shadow-lg">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <div id="mobileMenuItems" class="mobile-menu-items">
+                    <div class="nav-link" onclick="showPage('home'); toggleMobileMenu()">Ana Sayfa</div>
+                    <div class="nav-link" onclick="showPage('services'); toggleMobileMenu()">Hizmetler</div>
+                    <div class="nav-link" onclick="showPage('about'); toggleMobileMenu()">Hakkımızda</div>
+                    <div class="nav-link" onclick="showPage('contact'); toggleMobileMenu()">İletişim</div>
+                    <div id="mobileLoginBtn" class="nav-link" onclick="showPage('login'); toggleMobileMenu()">Giriş Yap</div>
+                    <div id="mobileLogoutBtn" class="nav-link" onclick="logout(); toggleMobileMenu()" style="display: none;">Çıkış Yap</div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="pt-20">
+        <!-- Messages -->
+        <div id="successMessage" class="success-message max-w-4xl mx-auto px-6"></div>
+        <div id="errorMessage" class="error-message max-w-4xl mx-auto px-6"></div>
+
+        <!-- Home Page -->
+        <div id="homePage" class="page-section active">
+            <div class="max-w-7xl mx-auto px-6 py-12">
+                <!-- Hero Section -->
+                <div class="text-center mb-16">
+                    <div class="floating-text">
+                        <h2 class="text-6xl font-bold bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 bg-clip-text text-transparent mb-6">UstaBul'a Hoşgeldiniz!</h2>
+                        <p class="text-2xl text-gray-600 mb-8">Usta ve müşteri buluşma noktası</p>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
+                        <div class="feature-card">
+                            <h3 class="text-2xl font-bold mb-4 text-gray-800">Güvenilir Ustalar</h3>
+                            <p class="text-gray-600 text-lg">Deneyimli ve güvenilir ustalarla tanışın. Her işin uzmanı burada!</p>
+                        </div>
+                        
+                        <div class="feature-card">
+                            <h3 class="text-2xl font-bold mb-4 text-gray-800">Hızlı Çözüm</h3>
+                            <p class="text-gray-600 text-lg">İhtiyacınıza hızlı ve etkili çözümler. Acil durumlar için 7/24 hizmet!</p>
+                        </div>
+                        
+                        <div class="feature-card">
+                            <h3 class="text-2xl font-bold mb-4 text-gray-800">%100 Memnuniyet</h3>
+                            <p class="text-gray-600 text-lg">Müşteri memnuniyeti garantisi. İşiniz bitene kadar yanınızdayız!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats Section -->
+                <div class="mt-20 bg-gradient-to-r from-orange-500 via-red-500 to-pink-500 rounded-3xl p-12 text-white">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
+                        <div class="stat-item">
+                            <div class="text-5xl font-bold counter" data-target="1250">0</div>
+                            <div class="text-xl opacity-90 mt-2">Mutlu Müşteri</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="text-5xl font-bold counter" data-target="450">0</div>
+                            <div class="text-xl opacity-90 mt-2">Kayıtlı Usta</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="text-5xl font-bold counter" data-target="2800">0</div>
+                            <div class="text-xl opacity-90 mt-2">Tamamlanan İş</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="text-5xl font-bold counter" data-target="98">0</div>
+                            <div class="text-xl opacity-90 mt-2">% Memnuniyet</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login Page -->
+        <div id="loginPage" class="page-section">
+            <div class="max-w-md mx-auto px-6 py-12">
+                <div class="form-section">
+                    <div class="flex justify-center border-b border-gray-200 mb-8">
+                        <button class="tab-button active" onclick="showTab('login')">Giriş Yap</button>
+                        <button class="tab-button" onclick="showTab('register')">Kayıt Ol</button>
+                    </div>
+
+                    <!-- Login Form -->
+                    <div id="loginTab" class="tab-content">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Hesabınıza Giriş Yapın</h2>
+                        
+                        <form id="loginForm" class="space-y-6">
+                            <div>
+                                <label class="form-label" for="loginEmail">E-posta Adresi</label>
+                                <input type="email" id="loginEmail" class="form-input" placeholder="ornek@email.com" required>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label" for="loginPassword">Şifre</label>
+                                <input type="password" id="loginPassword" class="form-input" placeholder="Şifrenizi girin" required>
+                            </div>
+                            
+                            <button type="submit" class="btn-primary mt-8">
+                                Giriş Yap
+                            </button>
+                        </form>
+                        
+                        <div class="text-center mt-6">
+                            <p class="text-gray-600">Hesabınız yok mu? 
+                                <button class="text-orange-600 font-semibold hover:text-orange-700" onclick="showTab('register')">Kayıt olun</button>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Register Form -->
+                    <div id="registerTab" class="tab-content" style="display: none;">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Yeni Hesap Oluşturun</h2>
+                        
+                        <form id="registerForm" class="space-y-6">
+                            <div>
+                                <label class="form-label" for="regName">Ad Soyad</label>
+                                <input type="text" id="regName" class="form-input" placeholder="Adınız ve soyadınız" required>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label" for="regEmail">E-posta Adresi</label>
+                                <input type="email" id="regEmail" class="form-input" placeholder="ornek@email.com" required>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label" for="regPassword">Şifre</label>
+                                <input type="password" id="regPassword" class="form-input" placeholder="En az 6 karakter" required minlength="6">
+                            </div>
+                            
+                            <div>
+                                <label class="form-label" for="regPasswordConfirm">Şifre Tekrar</label>
+                                <input type="password" id="regPasswordConfirm" class="form-input" placeholder="Şifrenizi tekrar girin" required>
+                            </div>
+                            
+                            <div class="flex items-start space-x-2 mt-4">
+                                <input type="checkbox" id="terms" class="mt-1" required>
+                                <label for="terms" class="text-sm text-gray-600">
+                                    <span class="text-orange-600 hover:text-orange-700 cursor-pointer">Kullanım şartlarını</span> ve 
+                                    <span class="text-orange-600 hover:text-orange-700 cursor-pointer">gizlilik politikasını</span> kabul ediyorum.
+                                </label>
+                            </div>
+                            
+                            <button type="submit" class="btn-primary mt-8">
+                                Hesap Oluştur
+                            </button>
+                        </form>
+                        
+                        <div class="text-center mt-6">
+                            <p class="text-gray-600">Zaten hesabınız var mı? 
+                                <button class="text-orange-600 font-semibold hover:text-orange-700" onclick="showTab('login')">Giriş yapın</button>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Services Page -->
+        <div id="servicesPage" class="page-section">
+            <div class="max-w-7xl mx-auto px-6 py-12">
+                <div class="text-center mb-16">
+                    <h2 class="text-5xl font-bold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent mb-6">Hizmetlerimiz</h2>
+                    <p class="text-xl text-gray-600">İhtiyacınız olan usta hizmetini talep edin, size en uygun ustayı bulalım</p>
+                </div>
+
+                <!-- Service Categories -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Elektrik İşleri</h3>
+                        <p class="text-gray-600 mb-4">Elektrik tesisatı, anahtar-priz montajı, arıza giderme</p>
+                        <button onclick="selectService('elektrik')" class="btn-secondary">Talep Et</button>
+                    </div>
+                    
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Tesisat İşleri</h3>
+                        <p class="text-gray-600 mb-4">Su tesisatı, lavabo montajı, sıhhi tesisat onarımı</p>
+                        <button onclick="selectService('tesisat')" class="btn-secondary">Talep Et</button>
+                    </div>
+                    
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Boyama İşleri</h3>
+                        <p class="text-gray-600 mb-4">Duvar boyama, badana, dekoratif boyama işleri</p>
+                        <button onclick="selectService('boyama')" class="btn-secondary">Talep Et</button>
+                    </div>
+                    
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Marangozluk</h3>
+                        <p class="text-gray-600 mb-4">Mobilya montajı, dolap yapımı, ahşap işleri</p>
+                        <button onclick="selectService('marangozluk')" class="btn-secondary">Talep Et</button>
+                    </div>
+                    
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Tadilat</h3>
+                        <p class="text-gray-600 mb-4">Ev tadilat, banyo-mutfak yenileme, genel onarım</p>
+                        <button onclick="selectService('tadilat')" class="btn-secondary">Talep Et</button>
+                    </div>
+                    
+                    <div class="feature-card text-center">
+                        <h3 class="text-2xl font-bold mb-4 text-gray-800">Klima Servisi</h3>
+                        <p class="text-gray-600 mb-4">Klima montajı, bakım, arıza giderme</p>
+                        <button onclick="selectService('klima')" class="btn-secondary">Talep Et</button>
+                    </div>
+                </div>
+
+                <!-- Service Request Form -->
+                <div class="form-section animate-slide-in">
+                    <h3 class="text-3xl font-bold text-gray-800 mb-8 text-center">Hizmet Talep Formu</h3>
+                    <form id="serviceRequestForm" action="https://formspree.io/f/xyzdonqr" method="POST" class="space-y-6">
+                        <input type="hidden" name="form_type" value="service_request">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="form-label">Ad Soyad</label>
+                                <input type="text" name="customer_name" class="form-input" placeholder="Adınız ve soyadınız" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Telefon</label>
+                                <input type="tel" name="customer_phone" class="form-input" placeholder="0555 123 45 67" required>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">E-posta</label>
+                            <input type="email" name="customer_email" class="form-input" placeholder="ornek@email.com" required>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label class="form-label">İhtiyaç Duyulan Hizmet</label>
+                                <select id="serviceTypeSelect" name="service_type" class="form-input" required>
+                                    <option value="">Seçiniz...</option>
+                                    <option value="elektrik">Elektrik İşleri</option>
+                                    <option value="tesisat">Tesisat İşleri</option>
+                                    <option value="boyama">Boyama İşleri</option>
+                                    <option value="marangozluk">Marangozluk</option>
+                                    <option value="tadilat">Tadilat</option>
+                                    <option value="klima">Klima Servisi</option>
+                                    <option value="temizlik">Temizlik</option>
+                                    <option value="diger">Diğer</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label">Aciliyet Durumu</label>
+                                <select name="urgency" class="form-input" required>
+                                    <option value="">Seçiniz...</option>
+                                    <option value="acil">Acil (Bugün)</option>
+                                    <option value="hizli">Hızlı (2-3 gün)</option>
+                                    <option value="normal">Normal (1 hafta)</option>
+                                    <option value="esnek">Esnek (Zaman önemli değil)</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">Adres</label>
+                            <input type="text" name="address" class="form-input" placeholder="İş yapılacak adres" required>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">İş Detayları</label>
+                            <textarea name="job_details" class="form-input" rows="4" placeholder="Yapılacak işi detaylı olarak açıklayın..." required></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="form-label">Tercih Edilen Zaman</label>
+                            <input type="text" name="preferred_time" class="form-input" placeholder="Örn: Hafta içi akşam saatleri, Cumartesi sabah">
+                        </div>
+                        
+                        <button type="submit" class="btn-primary">
+                            Hizmet Talebi Gönder
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- About Page -->
+        <div id="aboutPage" class="page-section">
+            <div class="max-w-7xl mx-auto px-6 py-12">
+                <div class="text-center mb-16">
+                    <h2 class="text-5xl font-bold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent mb-6">Hakkımızda</h2>
+                    <p class="text-xl text-gray-600">UstaBul'un hikayesi ve vizyonu</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center mb-20">
+                    <div class="animate-slide-left">
+                        <h3 class="text-4xl font-bold text-gray-800 mb-6">Misyonumuz</h3>
+                        <p class="text-lg text-gray-600 mb-6">
+                            UstaBul olarak, kaliteli hizmet arayan müşteriler ile deneyimli ustaları bir araya getiriyoruz. 
+                            Amacımız, güvenilir ve profesyonel bir platform sunarak, her iki tarafın da memnuniyetini sağlamaktır.
+                        </p>
+                        <p class="text-lg text-gray-600">
+                            2020 yılından bu yana binlerce başarılı iş eşleştirmesi gerçekleştirdik ve müşteri memnuniyetinde 
+                            %98 oranına ulaştık.
+                        </p>
+                    </div>
+                    <div class="text-center">
+                        <h4 class="text-2xl font-bold text-gray-800">Güvenilir Platform</h4>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20">
+                    <div class="feature-card text-center">
+                        <h4 class="text-xl font-bold mb-3">Deneyimli Ekip</h4>
+                        <p class="text-gray-600">5+ yıl deneyimli teknoloji ve müşteri hizmetleri ekibimiz</p>
+                    </div>
+                    <div class="feature-card text-center">
+                        <h4 class="text-xl font-bold mb-3">Güvenlik</h4>
+                        <p class="text-gray-600">Tüm ustalarımız kimlik ve referans kontrolünden geçer</p>
+                    </div>
+                    <div class="feature-card text-center">
+                        <h4 class="text-xl font-bold mb-3">7/24 Destek</h4>
+                        <p class="text-gray-600">Her zaman yanınızdayız, sorunlarınızı çözmeye hazırız</p>
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-orange-500 to-red-500 rounded-3xl p-12 text-white text-center">
+                    <h3 class="text-4xl font-bold mb-6">Vizyonumuz</h3>
+                    <p class="text-xl opacity-90 max-w-4xl mx-auto">
+                        Türkiye'nin en güvenilir usta-müşteri buluşma platformu olmak ve her evde, 
+                        her işyerinde kaliteli hizmetin ulaşılabilir olmasını sağlamak.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Page -->
+        <div id="contactPage" class="page-section">
+            <div class="max-w-7xl mx-auto px-6 py-12">
+                <div class="text-center mb-16">
+                    <h2 class="text-5xl font-bold bg-gradient-to-r from-orange-500 to-red-500 bg-clip-text text-transparent mb-6">İletişim</h2>
+                    <p class="text-xl text-gray-600">Bizimle iletişime geçin, size yardımcı olmaktan mutluluk duyarız</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
+                    <div class="space-y-8">
+                        <div class="feature-card">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-800 mb-2">Telefon</h4>
+                                <p class="text-gray-600">+90 212 555 0123</p>
+                                <p class="text-sm text-gray-500">Pazartesi - Cuma: 09:00 - 18:00</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-800 mb-2">E-posta</h4>
+                                <p class="text-gray-600">info@ustabul.com</p>
+                                <p class="text-sm text-gray-500">24 saat içinde yanıt veriyoruz</p>
+                            </div>
+                        </div>
+
+                        <div class="feature-card">
+                            <div>
+                                <h4 class="text-xl font-bold text-gray-800 mb-2">Adres</h4>
+                                <p class="text-gray-600">Maslak Mahallesi, Teknoloji Caddesi No:1</p>
+                                <p class="text-gray-600">Sarıyer/İstanbul</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-section">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-6">Bize Mesaj Gönderin</h3>
+                        <form action="https://formspree.io/f/xyzdonqr" method="POST" class="space-y-6">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="form-label">Ad Soyad</label>
+                                    <input type="text" name="contact_name" class="form-input" placeholder="Adınız ve soyadınız" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">E-posta</label>
+                                    <input type="email" name="contact_email" class="form-input" placeholder="ornek@email.com" required>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label">Konu</label>
+                                <input type="text" name="subject" class="form-input" placeholder="Mesajınızın konusu" required>
+                            </div>
+                            
+                            <div>
+                                <label class="form-label">Mesajınız</label>
+                                <textarea name="message" class="form-input" rows="5" placeholder="Mesajınızı buraya yazın..." required></textarea>
+                            </div>
+                            
+                            <button type="submit" class="btn-primary">
+                                Mesaj Gönder
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Supabase Configuration
+        const supabaseUrl = 'https://cdlujtsoxheuwlyxxima.supabase.co';
+        const supabaseKey = 'sb_publishable_0P3IiyVAQ9PEaHhxK9Jqzw_22FMS-W5';
+        const { createClient } = supabase;
+        const supabaseClient = createClient(supabaseUrl, supabaseKey);
+
+        let isLoggedIn = false;
+
+        // Page Management
+        function showPage(pageName) {
+            // Hide all pages
+            document.querySelectorAll('.page-section').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // Remove active class from all nav links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+            
+            // Show selected page
+            document.getElementById(pageName + 'Page').classList.add('active');
+            
+            // Add active class to clicked nav link
+            event.target.classList.add('active');
+            
+            // Clear messages
+            hideMessages();
+            
+            // Services page is now always accessible
+        }
+
+        // Mobile Menu Toggle
+        function toggleMobileMenu() {
+            const mobileMenuItems = document.getElementById('mobileMenuItems');
+            mobileMenuItems.classList.toggle('show');
+        }
+
+        // Tab Management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            event.target.classList.add('active');
+            
+            // Clear messages
+            hideMessages();
+        }
+
+        // Message Functions
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                successDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            document.getElementById('successMessage').style.display = 'none';
+            
+            // Auto hide after 5 seconds
+            setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function hideMessages() {
+            document.getElementById('successMessage').style.display = 'none';
+            document.getElementById('errorMessage').style.display = 'none';
+        }
+
+        // Update UI for logged in state
+        function updateUIForLoggedIn(user) {
+            isLoggedIn = true;
+            document.getElementById('loginBtn').style.display = 'none';
+            document.getElementById('logoutBtn').style.display = 'block';
+            document.getElementById('mobileLoginBtn').style.display = 'none';
+            document.getElementById('mobileLogoutBtn').style.display = 'block';
+        }
+
+        // Update UI for logged out state
+        function updateUIForLoggedOut() {
+            isLoggedIn = false;
+            document.getElementById('loginBtn').style.display = 'block';
+            document.getElementById('logoutBtn').style.display = 'none';
+            document.getElementById('mobileLoginBtn').style.display = 'block';
+            document.getElementById('mobileLogoutBtn').style.display = 'none';
+        }
+
+        // Logout function
+        async function logout() {
+            try {
+                await supabaseClient.auth.signOut();
+                showSuccess('Başarıyla çıkış yaptınız!');
+                showPage('home');
+                updateUIForLoggedOut();
+            } catch (error) {
+                showError('Çıkış yaparken bir hata oluştu.');
+            }
+        }
+
+        // Register Form
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const password = document.getElementById('regPassword').value;
+            const passwordConfirm = document.getElementById('regPasswordConfirm').value;
+            
+            // Password validation
+            if (password !== passwordConfirm) {
+                showError('Şifreler eşleşmiyor!');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showError('Şifre en az 6 karakter olmalıdır!');
+                return;
+            }
+            
+            // Show loading
+            const form = e.target;
+            form.classList.add('loading');
+            
+            try {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email: email,
+                    password: password,
+                    options: {
+                        data: {
+                            full_name: name
+                        }
+                    }
+                });
+                
+                if (error) {
+                    showError('Kayıt hatası: ' + error.message);
+                } else {
+                    showSuccess('Kayıt başarılı! E-posta adresinize onay maili gönderildi.');
+                    form.reset();
+                    setTimeout(() => showTab('login'), 3000);
+                }
+            } catch (error) {
+                showError('Bir hata oluştu. Lütfen tekrar deneyin.');
+            } finally {
+                form.classList.remove('loading');
+            }
+        });
+
+        // Login Form
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            // Show loading
+            const form = e.target;
+            form.classList.add('loading');
+            
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: email,
+                    password: password
+                });
+                
+                if (error) {
+                    showError('Giriş hatası: ' + error.message);
+                } else {
+                    showSuccess('Giriş başarılı! Hoşgeldiniz!');
+                    form.reset();
+                    
+                    // Redirect to home page after successful login
+                    setTimeout(() => {
+                        showPage('home');
+                    }, 1500);
+                }
+            } catch (error) {
+                showError('Bir hata oluştu. Lütfen tekrar deneyin.');
+            } finally {
+                form.classList.remove('loading');
+            }
+        });
+
+        // Check if user is already logged in
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_IN' && session) {
+                console.log('Kullanıcı giriş yaptı:', session.user.email);
+                updateUIForLoggedIn(session.user);
+            } else if (event === 'SIGNED_OUT') {
+                console.log('Kullanıcı çıkış yaptı');
+                updateUIForLoggedOut();
+            }
+        });
+
+        // Counter Animation
+        function animateCounters() {
+            const counters = document.querySelectorAll('.counter');
+            counters.forEach(counter => {
+                const target = parseInt(counter.getAttribute('data-target'));
+                const increment = target / 100;
+                let current = 0;
+                
+                const updateCounter = () => {
+                    if (current < target) {
+                        current += increment;
+                        counter.textContent = Math.ceil(current);
+                        setTimeout(updateCounter, 20);
+                    } else {
+                        counter.textContent = target;
+                    }
+                };
+                
+                updateCounter();
+            });
+        }
+
+        // Start counter animation when page loads
+        window.addEventListener('load', () => {
+            setTimeout(animateCounters, 2000);
+        });
+
+        // Service selection function
+        function selectService(serviceType) {
+            const serviceSelect = document.getElementById('serviceTypeSelect');
+            serviceSelect.value = serviceType;
+            
+            // Scroll to form
+            document.getElementById('serviceRequestForm').scrollIntoView({ 
+                behavior: 'smooth',
+                block: 'start'
+            });
+            
+            // Highlight the form briefly
+            const formSection = document.querySelector('#servicesPage .form-section');
+            formSection.style.transform = 'scale(1.02)';
+            formSection.style.boxShadow = '0 20px 60px rgba(249, 115, 22, 0.3)';
+            
+            setTimeout(() => {
+                formSection.style.transform = 'scale(1)';
+                formSection.style.boxShadow = '0 10px 40px rgba(0,0,0,0.1)';
+            }, 1000);
+        }
+
+        // Form submissions
+        document.addEventListener('DOMContentLoaded', function() {
+            // Service Request Form
+            const serviceRequestForm = document.getElementById('serviceRequestForm');
+            if (serviceRequestForm) {
+                serviceRequestForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    const submitButton = this.querySelector('button[type="submit"]');
+                    const originalText = submitButton.textContent;
+                    
+                    // Show loading state
+                    submitButton.textContent = 'Gönderiliyor...';
+                    submitButton.disabled = true;
+                    this.classList.add('loading');
+                    
+                    try {
+                        const response = await fetch('https://formspree.io/f/xyzdonqr', {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            showSuccess('Hizmet talebiniz başarıyla gönderildi! En kısa sürede uygun ustalar size ulaşacak.');
+                            this.reset();
+                        } else {
+                            throw new Error('Form gönderim hatası');
+                        }
+                    } catch (error) {
+                        showError('Form gönderilirken bir hata oluştu. Lütfen tekrar deneyin.');
+                    } finally {
+                        // Reset button state
+                        submitButton.textContent = originalText;
+                        submitButton.disabled = false;
+                        this.classList.remove('loading');
+                    }
+                });
+            }
+
+            // Contact Form
+            const contactForm = document.querySelector('#contactPage form');
+            if (contactForm) {
+                contactForm.addEventListener('submit', async function(e) {
+                    e.preventDefault();
+                    
+                    const formData = new FormData(this);
+                    const submitButton = this.querySelector('button[type="submit"]');
+                    const originalText = submitButton.textContent;
+                    
+                    // Show loading state
+                    submitButton.textContent = 'Gönderiliyor...';
+                    submitButton.disabled = true;
+                    this.classList.add('loading');
+                    
+                    try {
+                        const response = await fetch('https://formspree.io/f/xyzdonqr', {
+                            method: 'POST',
+                            body: formData,
+                            headers: {
+                                'Accept': 'application/json'
+                            }
+                        });
+                        
+                        if (response.ok) {
+                            showSuccess('Mesajınız başarıyla gönderildi! En kısa sürede size dönüş yapacağız.');
+                            this.reset();
+                        } else {
+                            throw new Error('Form gönderim hatası');
+                        }
+                    } catch (error) {
+                        showError('Form gönderilirken bir hata oluştu. Lütfen tekrar deneyin.');
+                    } finally {
+                        // Reset button state
+                        submitButton.textContent = originalText;
+                        submitButton.disabled = false;
+                        this.classList.remove('loading');
+                    }
+                });
+            }
+        });
+
+        // Close mobile menu when clicking outside
+        document.addEventListener('click', function(event) {
+            const mobileMenu = document.querySelector('.mobile-menu');
+            const mobileMenuItems = document.getElementById('mobileMenuItems');
+            
+            if (!mobileMenu.contains(event.target)) {
+                mobileMenuItems.classList.remove('show');
+            }
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97cf7b0155bb47fa',t:'MTc1NzUxMzEyOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
